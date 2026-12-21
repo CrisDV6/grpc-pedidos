@@ -4,6 +4,7 @@ import {contarPrimos} from "./calculo"; ///
 import {Worker} from "node:worker_threads"; // importar el uso de lworker 
 import path from "node:path"
 import { llamar, aHttp } from "./inventario-grpc";
+import {conectar, publicar} from "./mensajeria"
 
 const PORT= Number(process.env.PORT?? 3000);
 const INVENTARIO_URL= process.env.INVENTARIO_URL ?? "http://localhost:3001";
@@ -55,6 +56,10 @@ try{
         pedidos.push(pedido);
         res.status(201).json(pedido);
 
+        const publicado = publicar("pedido.creado", {tipo:"PedidoCreado",...pedido})
+
+        if(!publicado) console.error("pedido.creado no publicado " + pedido.id)
+
     } catch (error) {
             const duracionMs= Math.round( performance.now() - inicio);
             const { status, cuerpo } = aHttp(error);
@@ -103,6 +108,13 @@ app.get("/reporte/worker", async (req: Request, res: Response )=>{
     res.json({modo:"worker",n, primos, duracionMs});
 
 });
+
+/// primero se importa
+
+// import {conectar, publicar} from "./mensajeria"
+
+conectar().catch((e) => 
+    console.error("rabbit no se pudo conectar: " + e.message));
 
 // puerto en el que escucha
 app.listen(PORT,()=>{
