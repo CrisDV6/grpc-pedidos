@@ -69,11 +69,40 @@ try{
 });
 
 
-/////
-    function leerN(req: Request):number{
-        const n = Number(req.query.n ?? REPORTE_N);
-        return Number.isInteger(n) && n>0 && n<=50_000_000 ? n : REPORTE_N;
+function leerN(req: Request):number{
+    const n = Number(req.query.n ?? REPORTE_N);
+    return Number.isInteger(n) && n>0 && n<=50_000_000 ? n : REPORTE_N;
+};
+
+// Solicitud asincrona de reportes
+app.post("/reportes", (req: Request, res: Response) => {
+    const solicitud = {
+        tipo: "ReporteSolicitado",
+        id: randomUUID(),
+        n: leerN(req),
+        solicitadoEn: new Date().toISOString()
     };
+
+    let publicado = false;
+
+    try {
+        publicado = publicar("reporte.solicitado", solicitud);
+    } catch (error) {
+        console.error("Error al publicar reporte:", error);
+    }
+
+    if (!publicado) {
+        res.status(503).json({
+            error: "MENSAJERIA_NO_DISPONIBLE"
+        });
+        return;
+    }
+
+    res.status(202).json({
+        ...solicitud,
+        estado: "en cola"
+    });
+});
 
 app.get("/reporte/bloqueante",(req: Request, res: Response )=>{
     const n= leerN(req);
